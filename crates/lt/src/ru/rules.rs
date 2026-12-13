@@ -404,7 +404,7 @@ impl RussianWordRepeatRule {
                         Option::<String>::None,
                         "Повтор слов в предложении",
                         Some("Повтор слов в предложении".to_string()),
-                        TextRange::new(sentence_offset + pos, sentence_offset + pos + token.len()),
+                        TextRange::new(sentence_offset + pos, sentence_offset + readings.end_pos()),
                         Vec::<Suggestion>::new(),
                         "MISC",
                         "Общие правила",
@@ -491,7 +491,6 @@ impl RussianSimpleWordRepeatRule {
                 && !russian_ignore(&view, i)
             {
                 let prev_pos = view[i - 1].start_pos;
-                let pos = view[i].start_pos;
                 rule_matches.push(
                     Match::new(
                         "WORD_REPEAT_RULE",
@@ -500,7 +499,7 @@ impl RussianSimpleWordRepeatRule {
                         Some("Повтор слова".to_string()),
                         TextRange::new(
                             sentence_offset + prev_pos,
-                            sentence_offset + pos + prev_token.len(),
+                            sentence_offset + view[i].end_pos(),
                         ),
                         vec![Suggestion {
                             value: prev_token.clone(),

@@ -249,7 +249,7 @@ pub fn analyze_french_sentence(french: &FrenchPipeline, text: &str) -> AnalyzedS
         is_pos_tag_unknown: false,
     });
 
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for (raw, mut reading) in raw_tokens.iter().zip(tagged) {
@@ -261,8 +261,9 @@ pub fn analyze_french_sentence(french: &FrenchPipeline, text: &str) -> AnalyzedS
             reading.add_reading(AnalyzedToken::new(raw.clone(), None, None));
         }
         reading.whitespace_before = prev_was_whitespace;
-        reading.start_pos = byte_pos;
-        reading.raw_byte_len = raw.len();
+        let span = source.advance(raw);
+        reading.start_pos = span.start;
+        reading.raw_byte_len = span.len();
         reading.is_whitespace = is_whitespace;
         reading.is_tagged = reading.readings.iter().any(|r| r.pos_tag.is_some());
         let has_typographic_apostrophe = raw.chars().count() > 1 && raw.contains('’');
@@ -271,7 +272,6 @@ pub fn analyze_french_sentence(french: &FrenchPipeline, text: &str) -> AnalyzedS
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 

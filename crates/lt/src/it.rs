@@ -108,21 +108,21 @@ pub fn analyze_italian_sentence(italian: &ItalianPipeline, text: &str) -> Analyz
         is_pos_tag_unknown: false,
     });
 
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for (raw, mut reading) in raw_tokens.iter().zip(tagged) {
         let is_whitespace = lt_core::is_whitespace(raw);
         reading.whitespace_before = prev_was_whitespace;
-        reading.start_pos = byte_pos;
-        reading.raw_byte_len = raw.len();
+        let span = source.advance(raw);
+        reading.start_pos = span.start;
+        reading.raw_byte_len = span.len();
         reading.is_whitespace = is_whitespace;
         reading.is_tagged = reading.readings.iter().any(|r| r.pos_tag.is_some());
         tokens.push(reading);
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 

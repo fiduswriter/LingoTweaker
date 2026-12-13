@@ -122,7 +122,7 @@ pub fn check(sentences: &[AnalyzedSentence]) -> Vec<Match> {
                     if let Some(short_msg) = short_msg {
                         let msg = format!("{short_msg} {THESAURUS}");
                         let start_pos = tokens[1].start_pos;
-                        let end_pos = start_pos + token.len();
+                        let end_pos = tokens[1].end_pos();
                         let suggestions: Vec<Suggestion> = suggestions(tokens[1])
                             .into_iter()
                             .map(|value| Suggestion {

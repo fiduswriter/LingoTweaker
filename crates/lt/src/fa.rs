@@ -135,7 +135,7 @@ impl PersianSimpleReplaceRule {
                 replacements.join("، ")
             );
             let start = sentence_offset + token_readings.start_pos;
-            let end = start + original.len();
+            let end = sentence_offset + token_readings.end_pos();
             rule_matches.push(
                 Match::new(
                     SIMPLE_REPLACE_ID,
@@ -236,7 +236,7 @@ pub fn word_repeat_beginning(sentences: &[AnalyzedSentence]) -> Vec<Match> {
                     if let Some(short_msg) = short_msg {
                         let msg = format!("{short_msg} {WRB_THESAURUS}");
                         let start_pos = tokens[1].start_pos;
-                        let end_pos = start_pos + token.len();
+                        let end_pos = tokens[1].end_pos();
                         rule_matches.push(
                             Match::new(
                                 WORD_REPEAT_BEGINNING_ID,

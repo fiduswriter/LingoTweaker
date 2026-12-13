@@ -81,7 +81,7 @@ impl SpaceBeforeRule {
                     Option::<String>::None,
                     self.suggestion,
                     Some(self.short.to_string()),
-                    TextRange::new(sentence_offset + pos, sentence_offset + pos + token.len()),
+                    TextRange::new(sentence_offset + pos, sentence_offset + tokens[i].end_pos()),
                     vec![Suggestion {
                         value: replacement,
                         short_description: None,

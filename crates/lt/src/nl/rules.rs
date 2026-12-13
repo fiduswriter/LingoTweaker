@@ -232,10 +232,10 @@ impl SpaceInCompoundRule {
         for variant in self.variants.keys() {
             for (begin, _) in text.match_indices(variant.as_str()) {
                 let end = begin + variant.len();
-                if begin > 0 && !is_boundary(&text[begin - 1..begin]) {
+                if !is_boundary(text[..begin].chars().next_back()) {
                     continue;
                 }
-                if end < text.len() && !is_boundary(&text[end..end + 1]) {
+                if !is_boundary(text[end..].chars().next()) {
                     continue;
                 }
                 hits.push((begin, end));
@@ -276,8 +276,8 @@ impl SpaceInCompoundRule {
 }
 
 /// `SpaceInCompoundRule.isBoundary` (`[a-zA-Z]`, `matches()`).
-fn is_boundary(s: &str) -> bool {
-    !s.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+fn is_boundary(neighbour: Option<char>) -> bool {
+    !neighbour.is_some_and(|c| c.is_ascii_alphabetic())
 }
 
 /// `SpaceInCompoundRule.generateVariants`.

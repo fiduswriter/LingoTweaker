@@ -57,40 +57,19 @@ pub fn analyze_belarusian_sentence(text: &str) -> AnalyzedSentence {
         is_pos_tag_unknown: false,
     });
 
-    let char_bytes: Vec<(usize, usize)> = {
-        let mut ranges = Vec::with_capacity(text.len());
-        let mut idx = 0usize;
-        for ch in text.chars() {
-            ranges.push((idx, idx + ch.len_utf8()));
-            idx += ch.len_utf8();
-        }
-        ranges
-    };
-    let mut char_cursor = 0usize;
-    let mut use_cursor = true;
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for raw in raw_tokens {
         let is_whitespace = lt_core::is_whitespace(&raw);
-        let n_chars = raw.chars().count();
-        let (start_pos, raw_byte_len) =
-            if use_cursor && n_chars > 0 && char_cursor + n_chars <= char_bytes.len() {
-                let start = char_bytes[char_cursor].0;
-                let end = char_bytes[char_cursor + n_chars - 1].1;
-                char_cursor += n_chars;
-                (start, end - start)
-            } else {
-                use_cursor = false;
-                (byte_pos, raw.len())
-            };
-        let has_typographic_apostrophe = n_chars > 1 && raw.contains('’');
+        let span = source.advance(&raw);
+        let has_typographic_apostrophe = raw.chars().count() > 1 && raw.contains('’');
         tokens.push(AnalyzedTokenReadings {
             readings: vec![AnalyzedToken::new(raw.clone(), None, None)],
             chunk_tags: Vec::new(),
             whitespace_before: prev_was_whitespace,
-            start_pos,
-            raw_byte_len,
+            start_pos: span.start,
+            raw_byte_len: span.len(),
             is_whitespace,
             is_sentence_start: false,
             is_sentence_end: false,
@@ -104,7 +83,6 @@ pub fn analyze_belarusian_sentence(text: &str) -> AnalyzedSentence {
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 

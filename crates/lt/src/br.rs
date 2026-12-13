@@ -57,49 +57,21 @@ pub fn analyze_breton_sentence(breton: &BretonPipeline, text: &str) -> AnalyzedS
         is_pos_tag_unknown: false,
     });
 
-    // `BretonWordTokenizer` normalizes the apostrophes (`'` → `’`, the `c’h`
-    // trigraph and the `n’` + word split) and inserts/removes synthetic
-    // spaces, but every substitution is one character for one character, so
-    // the concatenated token surfaces have the same *character* count as the
-    // sentence. Map every token back onto the original text by characters to
-    // keep the byte offsets correct (`'` is 1 UTF-8 byte, `’` is 3).
-    let char_bytes: Vec<(usize, usize)> = {
-        let mut ranges = Vec::with_capacity(text.len());
-        let mut idx = 0usize;
-        for ch in text.chars() {
-            ranges.push((idx, idx + ch.len_utf8()));
-            idx += ch.len_utf8();
-        }
-        ranges
-    };
-    let mut char_cursor = 0usize;
-    let mut use_cursor = true;
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for (raw, mut reading) in raw_tokens.iter().zip(tagged) {
         let is_whitespace = lt_core::is_whitespace(raw);
         reading.whitespace_before = prev_was_whitespace;
-        let n_chars = raw.chars().count();
-        let (start_pos, raw_byte_len) =
-            if use_cursor && n_chars > 0 && char_cursor + n_chars <= char_bytes.len() {
-                let start = char_bytes[char_cursor].0;
-                let end = char_bytes[char_cursor + n_chars - 1].1;
-                char_cursor += n_chars;
-                (start, end - start)
-            } else {
-                use_cursor = false;
-                (byte_pos, raw.len())
-            };
-        reading.start_pos = start_pos;
-        reading.raw_byte_len = raw_byte_len;
+        let span = source.advance(raw);
+        reading.start_pos = span.start;
+        reading.raw_byte_len = span.len();
         reading.is_whitespace = is_whitespace;
         reading.is_tagged = reading.readings.iter().any(|r| r.pos_tag.is_some());
         tokens.push(reading);
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 

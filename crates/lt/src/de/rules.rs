@@ -361,7 +361,7 @@ pub fn sentence_whitespace(sentences: &[AnalyzedSentence]) -> Vec<Match> {
                     "Fügen Sie zwischen Sätzen ein Leerzeichen ein."
                 };
                 let mut m = sw_match(
-                    TextRange::new(sentence.offset, sentence.offset + first_token.len()),
+                    TextRange::new(sentence.offset, sentence.offset + tokens[1].raw_byte_len),
                     msg,
                 );
                 m.suggestions = vec![Suggestion {

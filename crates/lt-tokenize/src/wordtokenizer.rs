@@ -83,62 +83,42 @@ pub fn join_emails_and_urls(tokens: Vec<String>) -> Vec<String> {
     join_urls(join_emails(tokens))
 }
 
-fn join_emails(tokens: Vec<String>) -> Vec<String> {
-    let text: String = tokens.join("");
+/// `WordTokenizer.joinEMails`: every e-mail address becomes one token.
+/// Java drops a token that straddles an address's end (`a@b.com-foo` loses
+/// `-foo`), which shifts every later position; here such a token is split at
+/// the address, so the tokens still spell out the text.
+pub(crate) fn join_emails(tokens: Vec<String>) -> Vec<String> {
+    let text: String = tokens.concat();
     if !text.contains('@') {
         return tokens;
     }
-    if !patterns().email.is_match(&text).unwrap_or(false) {
+    let emails: Vec<(usize, usize)> = patterns()
+        .email
+        .find_iter(&text)
+        .flatten()
+        .map(|m| (m.start(), m.end()))
+        .collect();
+    if emails.is_empty() {
         return tokens;
     }
-    // byte spans of each token in the joined text
-    let mut spans: Vec<(usize, usize)> = Vec::with_capacity(tokens.len());
-    let mut pos = 0usize;
-    for t in &tokens {
-        let len = t.len();
-        spans.push((pos, pos + len));
-        pos += len;
-    }
-    let find_at = |from: usize| -> Option<(usize, usize)> {
-        for m in patterns().email.find_iter(&text).flatten() {
-            if m.start() >= from {
-                return Some((m.start(), m.end()));
-            }
-        }
-        None
-    };
-
-    let mut out: Vec<String> = Vec::new();
-    let mut token_idx = 0usize;
-    let mut search_from = 0usize;
-    while token_idx < tokens.len() {
-        match find_at(search_from) {
-            Some((start, end)) => {
-                // copy tokens fully before the email
-                while token_idx < tokens.len() && spans[token_idx].1 <= start {
-                    out.push(tokens[token_idx].clone());
-                    token_idx += 1;
-                }
-                if token_idx >= tokens.len() {
-                    break;
-                }
-                if spans[token_idx].0 != start {
-                    // boundary token straddles the match start; keep it
-                    out.push(tokens[token_idx].clone());
-                    token_idx += 1;
-                    search_from = end;
-                    continue;
-                }
-                out.push(text[start..end].to_string());
-                while token_idx < tokens.len() && spans[token_idx].1 <= end {
-                    token_idx += 1;
-                }
-                search_from = end;
-            }
-            None => {
-                out.extend(tokens[token_idx..].iter().cloned());
-                break;
-            }
+    let inside_email = |at: usize| emails.iter().any(|&(start, end)| start < at && at < end);
+    let mut cuts: Vec<usize> = tokens
+        .iter()
+        .scan(0, |end, token| {
+            *end += token.len();
+            Some(*end)
+        })
+        .filter(|&at| !inside_email(at))
+        .chain(emails.iter().flat_map(|&(start, end)| [start, end]))
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    let mut from = 0;
+    let mut out = Vec::with_capacity(cuts.len());
+    for to in cuts {
+        if to > from {
+            out.push(text[from..to].to_string());
+            from = to;
         }
     }
     out
@@ -255,5 +235,16 @@ mod tests {
         let tokens = string_tokenize("http://example.org/x y", " ");
         let joined = join_emails_and_urls(tokens);
         assert_eq!(joined, vec!["http://example.org/x", " ", "y"]);
+    }
+
+    #[test]
+    fn joins_emails_without_losing_text() {
+        let tokens = ["to", " ", "a", "@", "b", ".", "com-foo", " ", "now"]
+            .map(String::from)
+            .to_vec();
+        assert_eq!(
+            join_emails(tokens),
+            vec!["to", " ", "a@b.com", "-foo", " ", "now"]
+        );
     }
 }

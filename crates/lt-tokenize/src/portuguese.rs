@@ -131,18 +131,12 @@ impl<'a> PortugueseWordTokenizer<'a> {
         let dot_index = tokenised.find('.');
         let dot_inside_sentence = dot_index.is_some_and(|i| i < tokenised.len() - 1);
         if dot_inside_sentence {
+            // Java's `$1·$2·$3` replacement erases a date matched by the
+            // second or third alternative; hiding the dots of whatever matched
+            // keeps the text, and so every later token position.
             tokenised = date_pattern()
                 .replace_all(&tokenised, |caps: &regex::Captures| {
-                    let group = |n: usize| caps.get(n).map(|g| g.as_str()).unwrap_or("");
-                    format!(
-                        "{}{}{}{}{}{}",
-                        group(1),
-                        NON_BREAKING_DOT_SUBST,
-                        group(2),
-                        NON_BREAKING_DOT_SUBST,
-                        group(3),
-                        ""
-                    )
+                    caps[0].replace('.', &NON_BREAKING_DOT_SUBST.to_string())
                 })
                 .into_owned();
             tokenised = dotted_numbers_pattern()
@@ -327,5 +321,17 @@ mod tests {
             "unknown hyphenated words split"
         );
         assert_eq!(t.tokenize("R$ 10,50"), vec!["R$", " ", "10,50"]);
+    }
+
+    #[test]
+    fn keeps_the_text_of_every_date_form() {
+        let is_tagged = |_: &str| false;
+        let t = PortugueseWordTokenizer::new(&is_tagged);
+        for text in ["Cf. 2024.05.10 e x.", "Cf. 2024-05-10 e x."] {
+            assert_eq!(t.tokenize(text).concat(), text);
+        }
+        assert!(t
+            .tokenize("Em 2024.05.10 e x.")
+            .contains(&"2024.05.10".to_string()));
     }
 }

@@ -378,13 +378,16 @@ impl WordCoherencyRule {
 
 /// `createReplacement`: `marked.replaceFirst("(?i)" + token, otherSpelling)`.
 fn create_replacement(marked: &str, token: &str, other_spelling: &str) -> String {
-    let lower_marked = marked.to_lowercase();
-    let lower_token = token.to_lowercase();
-    if let Some(pos) = lower_marked.find(&lower_token) {
+    let found = regex::RegexBuilder::new(&regex::escape(token))
+        .case_insensitive(true)
+        .build()
+        .ok()
+        .and_then(|pattern| pattern.find(marked));
+    if let Some(found) = found {
         let mut out = String::new();
-        out.push_str(&marked[..pos]);
+        out.push_str(&marked[..found.start()]);
         out.push_str(other_spelling);
-        out.push_str(&marked[pos + token.len()..]);
+        out.push_str(&marked[found.end()..]);
         out
     } else {
         marked.to_string()

@@ -454,7 +454,6 @@ pub fn word_repeat_sentence(
         }
         if is_word(&token) && eq_ignore_case(&prev_token, &token) && !german_ignore(&view, i) {
             let prev_pos = view[i - 1].start_pos;
-            let pos = view[i].start_pos;
             rule_matches.push(
                 Match::new(
                     WORD_REPEAT_ID,
@@ -463,7 +462,7 @@ pub fn word_repeat_sentence(
                     Some(WORD_REPEAT_SHORT.to_string()),
                     TextRange::new(
                         sentence_offset + prev_pos,
-                        sentence_offset + pos + prev_token.len(),
+                        sentence_offset + view[i].end_pos(),
                     ),
                     vec![Suggestion {
                         value: prev_token.clone(),
@@ -533,7 +532,7 @@ pub fn word_repeat_beginning(sentences: &[AnalyzedSentence]) -> Vec<Match> {
                     if let Some(short_msg) = short_msg {
                         let msg = format!("{short_msg} {BEGINNING_THESAURUS}");
                         let start_pos = tokens[1].start_pos;
-                        let end_pos = start_pos + token.len();
+                        let end_pos = tokens[1].end_pos();
                         rule_matches.push(
                             Match::new(
                                 WORD_REPEAT_BEGINNING_ID,

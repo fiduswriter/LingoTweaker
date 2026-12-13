@@ -817,3 +817,28 @@ Reproduce: build the trees with
 `lt-cli check -l nl --lines --today 2026-09-19 --file docs/parity/golden/nl-full.txt --data-dir <out>`
 against `docs/parity/golden/nl-full.java.tsv` with
 `scripts/oracle/compare-checks.py`.
+
+## 20. `WordTokenizer.joinEMails` keeps the text after an address
+
+- Java: a token that straddles the end of an e-mail address is dropped, so
+  `a@b.com-foo` tokenizes to `a@b.com` and `-foo` is gone. Every later token
+  sits 4 UTF-16 units too early.
+  A token that straddles the start of an address is kept and the address is
+  dropped instead.
+- Rust: the token is split at the address: `a@b.com`, `-foo`.
+- Verdict: **intentional: Rust more correct**. Token positions are sums of
+  token lengths, so lost text moves every later match.
+- Reproduce: `Write to a@b.com-foo  today.` (en-US): Java puts
+  `WHITESPACE_RULE` at 16..18, Rust at 20..22, where the spaces are.
+
+## 21. Portuguese and Galician ISO dates keep their text
+
+- Java: `PortugueseWordTokenizer` and `GalicianWordTokenizer` replace a `DATE_PATTERN` match with
+  `$1·$2·$3`, which only holds the groups of the first alternative
+  (`dd.mm.yyyy`). A `yyyy.mm.dd` or `yyyy-mm-dd` date is erased, and every
+  later token sits 8 UTF-16 units too early.
+- Rust: the dots of whatever matched are hidden; the digits stay.
+- Verdict: **intentional: Rust more correct**, for the same reason as #20.
+- Reproduce: `Em 2024.05.10  e x.` (pt-PT): Java puts `WHITESPACE_RULE` at
+  5..7, Rust at 13..15, where the spaces are. Same in gl-ES with
+  `Cf. 2024.05.10  e x.`: Java 6..8, Rust 14..16.

@@ -470,3 +470,18 @@ fn dutch_speller_diacritics_match_java() {
         result.matches
     );
 }
+
+/// A compound right after a multi-byte character (a curly quote).
+#[test]
+fn dutch_space_in_compound_after_a_curly_quote() {
+    let _guard = engine_guard();
+    let Some(engine) = engine_with_rules("nl-NL", &["NL_SPACE_IN_COMPOUND"]) else {
+        eprintln!("skipping: no vendored data");
+        return;
+    };
+    let text = "Hij is een “lange afstand loper”.";
+    let result = engine.check(text).unwrap();
+    assert_eq!(result.matches.len(), 1, "{:?}", result.matches);
+    assert_utf16(text, &result.matches[0], (12, 31));
+    assert_eq!(result.matches[0].suggestions[0].value, "langeafstandloper");
+}

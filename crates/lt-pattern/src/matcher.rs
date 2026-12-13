@@ -1498,21 +1498,18 @@ pub fn expand_message_matches<T: Deref<Target = AnalyzedTokenReadings>>(
                 if let Some(t) = tokens.get(idx) {
                     let surface = t.surface().to_string();
                     let needle = format!("\\{n}");
-                    // Java's `lastIndexOf(...) + length` can land mid-character
-                    // in UTF-8; clamp to the previous char boundary.
-                    let new_processed = message
-                        .rfind(&needle)
-                        .map(|p| p + surface.len())
-                        .unwrap_or(processed)
-                        .min(message.len());
-                    let new_processed = (0..=new_processed)
-                        .rev()
-                        .find(|&k| message.is_char_boundary(k))
-                        .unwrap_or(processed);
+                    // Java's `lastIndexOf(...) + length` on the old message,
+                    // in UTF-16 units, then used as an index into the new one.
+                    let java_processed = message.rfind(&needle).map(|p| {
+                        lt_core::source_span::utf16_len(&message[..p])
+                            + lt_core::source_span::utf16_len(&surface)
+                    });
                     let head = message[..processed].to_string();
                     let tail = message[processed..].replace(&needle, &surface);
                     message = head + &tail;
-                    processed = new_processed.min(message.len());
+                    processed = java_processed.map_or(processed, |units| {
+                        lt_core::source_span::byte_at_utf16(&message, units)
+                    });
                 }
             }
         }

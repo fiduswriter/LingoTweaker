@@ -24,9 +24,7 @@ fn decimal_comma_pattern() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"([0-9]),([0-9])").unwrap())
 }
 
-/// `DATE_PATTERN`: three alternatives. Java's `replaceAll` builds the
-/// replacement from groups 1–3 only, so the `yyyy.mm.dd` / `yyyy-mm-dd`
-/// alternatives lose their content (legacy bug reproduced faithfully).
+/// `DATE_PATTERN`: three alternatives.
 fn date_pattern() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -97,10 +95,7 @@ pub fn tokenize(text: &str) -> Vec<String> {
     if dot_inside_sentence {
         text = date_pattern()
             .replace_all(&text, |caps: &regex::Captures| {
-                let g1 = caps.get(1).map_or("", |m| m.as_str());
-                let g2 = caps.get(2).map_or("", |m| m.as_str());
-                let g3 = caps.get(3).map_or("", |m| m.as_str());
-                format!("{g1}{NON_BREAKING_DOT_SUBST}{g2}{NON_BREAKING_DOT_SUBST}{g3}")
+                caps[0].replace('.', &NON_BREAKING_DOT_SUBST.to_string())
             })
             .into_owned();
         text = dotted_numbers_pattern()
@@ -159,8 +154,10 @@ mod tests {
         assert_eq!(tokenize("3,14"), vec!["3,14"]);
         assert_eq!(tokenize("12:25"), vec!["12:25"]);
         assert_eq!(tokenize("1.234"), vec!["1.234"]);
-        // alternative 2 loses its content in Java (groups 1–3 only)
-        assert_eq!(tokenize("2024.05.12"), vec![".."]);
+        assert_eq!(tokenize("2024.05.12"), vec!["2024.05.12"]);
+        for text in ["Cf. 2024.05.10 e x.", "Cf. 2024-05-10 e x."] {
+            assert_eq!(tokenize(text).concat(), text);
+        }
     }
 
     #[test]

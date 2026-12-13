@@ -115,46 +115,21 @@ pub fn analyze_galician_sentence(galician: &GalicianPipeline, text: &str) -> Ana
         is_pos_tag_unknown: false,
     });
 
-    // Map every token back onto the original text by characters, since the
-    // tokenizer substitutes sentinels one char for one char; fall back to the
-    // sequential byte position when a token does not fit (date collapse).
-    let char_bytes: Vec<(usize, usize)> = {
-        let mut ranges = Vec::with_capacity(text.len());
-        let mut idx = 0usize;
-        for ch in text.chars() {
-            ranges.push((idx, idx + ch.len_utf8()));
-            idx += ch.len_utf8();
-        }
-        ranges
-    };
-    let mut char_cursor = 0usize;
-    let mut use_cursor = true;
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for (raw, mut reading) in raw_tokens.iter().zip(tagged) {
         let is_whitespace = lt_core::is_whitespace(raw);
         reading.whitespace_before = prev_was_whitespace;
-        let n_chars = raw.chars().count();
-        let (start_pos, raw_byte_len) =
-            if use_cursor && n_chars > 0 && char_cursor + n_chars <= char_bytes.len() {
-                let start = char_bytes[char_cursor].0;
-                let end = char_bytes[char_cursor + n_chars - 1].1;
-                char_cursor += n_chars;
-                (start, end - start)
-            } else {
-                use_cursor = false;
-                (byte_pos, raw.len())
-            };
-        reading.start_pos = start_pos;
-        reading.raw_byte_len = raw_byte_len;
+        let span = source.advance(raw);
+        reading.start_pos = span.start;
+        reading.raw_byte_len = span.len();
         reading.is_whitespace = is_whitespace;
         reading.is_tagged = reading.readings.iter().any(|r| r.pos_tag.is_some());
         tokens.push(reading);
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 

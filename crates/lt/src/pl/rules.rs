@@ -65,7 +65,6 @@ impl WordRepeatSentenceRule {
             }
             if is_word(&token) && eq_ignore_case(&prev_token, &token) && !base_ignore(&view, i) {
                 let prev_pos = view[i - 1].start_pos;
-                let pos = view[i].start_pos;
                 rule_matches.push(
                     Match::new(
                         WORD_REPEAT_RULE_ID,
@@ -74,7 +73,7 @@ impl WordRepeatSentenceRule {
                         Some(WORD_REPEAT_SHORT.to_string()),
                         TextRange::new(
                             sentence_offset + prev_pos,
-                            sentence_offset + pos + prev_token.len(),
+                            sentence_offset + view[i].end_pos(),
                         ),
                         vec![Suggestion {
                             value: prev_token.clone(),
@@ -353,7 +352,7 @@ impl PolishSimpleReplaceRule {
                     Some("Literówka".to_string()),
                     TextRange::new(
                         sentence_offset + tr.start_pos,
-                        sentence_offset + tr.start_pos + original.len(),
+                        sentence_offset + tr.end_pos(),
                     ),
                     replacements
                         .into_iter()

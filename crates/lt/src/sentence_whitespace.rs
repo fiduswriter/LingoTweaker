@@ -342,7 +342,7 @@ pub(crate) fn check_with(sentences: &[AnalyzedSentence], strings: &Strings) -> V
                         Option::<String>::None,
                         strings.add_space_message,
                         Option::<String>::None,
-                        TextRange::new(sentence.offset, sentence.offset + first_token.len()),
+                        TextRange::new(sentence.offset, sentence.offset + tokens[1].raw_byte_len),
                         vec![Suggestion {
                             value: format!(" {first_token}"),
                             short_description: None,
