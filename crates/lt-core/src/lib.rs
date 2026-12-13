@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 
 pub mod detect;
 pub mod regex_util;
+pub mod source_span;
+
+pub use source_span::SourceCursor;
 
 /// A half-open range `[start, end)` in UTF-8 bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -73,7 +73,7 @@ impl WordRepetitionRule {
                 && !self.exceptions.contains(&token.to_lowercase())
             {
                 let from = view[i - 1].start_pos;
-                let to = view[i].start_pos + token.len();
+                let to = view[i].end_pos();
                 matches.push(
                     Match::new(
                         self.config.rule_id,

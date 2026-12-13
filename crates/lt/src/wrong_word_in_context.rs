@@ -442,7 +442,7 @@ impl WrongWordInContextRule {
                 _ => continue,
             };
             let start_pos = tokens[matched_pos[found]].start_pos;
-            let end_pos = start_pos + token_text[found].len();
+            let end_pos = tokens[matched_pos[found]].end_pos();
             let matched_token = token_text[found].clone();
 
             let mut matched_context = [false, false];
@@ -578,6 +578,7 @@ mod tests {
             if !surface.is_empty() {
                 let pos = text[cursor..].find(&surface).unwrap() + cursor;
                 token.start_pos = pos;
+                token.raw_byte_len = surface.len();
                 cursor = pos + surface.len();
             }
         }

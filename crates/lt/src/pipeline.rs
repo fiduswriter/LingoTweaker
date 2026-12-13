@@ -281,18 +281,19 @@ pub fn surface_sentence_from_tokens(text: &str, raw_tokens: Vec<String>) -> Anal
         is_pos_tag_unknown: false,
     });
 
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for raw in raw_tokens {
         let is_whitespace = lt_core::is_whitespace(&raw);
         let has_typographic_apostrophe = raw.chars().count() > 1 && raw.contains('’');
+        let span = source.advance(&raw);
         tokens.push(AnalyzedTokenReadings {
             readings: vec![AnalyzedToken::new(raw.clone(), None, None)],
             chunk_tags: Vec::new(),
             whitespace_before: prev_was_whitespace,
-            start_pos: byte_pos,
-            raw_byte_len: raw.len(),
+            start_pos: span.start,
+            raw_byte_len: span.len(),
             is_whitespace,
             is_sentence_start: false,
             is_sentence_end: false,
@@ -306,7 +307,6 @@ pub fn surface_sentence_from_tokens(text: &str, raw_tokens: Vec<String>) -> Anal
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 
@@ -376,7 +376,7 @@ pub fn analyze_sentence(tagger: &lt_tagger::EnglishTagger, text: &str) -> Analyz
         is_pos_tag_unknown: false,
     });
 
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for token in raw_tokens {
@@ -391,13 +391,13 @@ pub fn analyze_sentence(tagger: &lt_tagger::EnglishTagger, text: &str) -> Analyz
         let is_pos_tag_unknown = readings.len() == 1 && readings[0].pos_tag.is_none();
         // EnglishTagger typographic-apostrophe flag (ApostropheTypeFilter)
         let has_typographic_apostrophe = token.chars().count() > 1 && token.contains('’');
-        let raw_byte_len = token.len();
+        let span = source.advance(&token);
         tokens.push(AnalyzedTokenReadings {
             readings,
             chunk_tags: Vec::new(),
             whitespace_before: prev_was_whitespace,
-            start_pos: byte_pos,
-            raw_byte_len,
+            start_pos: span.start,
+            raw_byte_len: span.len(),
             is_whitespace,
             is_sentence_start: false,
             is_sentence_end: false,
@@ -411,7 +411,6 @@ pub fn analyze_sentence(tagger: &lt_tagger::EnglishTagger, text: &str) -> Analyz
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += token.len();
         prev_was_whitespace = is_whitespace;
     }
 

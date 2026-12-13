@@ -813,3 +813,60 @@ fn ukrainian_adj_noun_coordinated_names_exception() {
     assert_utf16(text, &matches[0], (0, 7));
     assert_eq!(suggestions(&matches[0]), vec!["Молодші".to_string()]);
 }
+
+/// The compound tagger's `гарний-прегарний` branch on a right part that
+/// starts with `пре`.
+#[test]
+fn ukrainian_pre_compounds_do_not_panic() {
+    let _guard = engine_guard();
+    let Some(uk) = engine() else {
+        eprintln!("skipping: no vendored data");
+        return;
+    };
+    for text in [
+        "Провели урок-презентацію.",
+        "Був гарний-прегарний день.",
+        "Співали гірко-прегірко.",
+    ] {
+        uk.check(text).expect("check");
+    }
+}
+
+/// The tokenizer swaps U+2011 for `-`; later positions still follow the text.
+#[test]
+fn ukrainian_positions_after_a_non_breaking_hyphen() {
+    let _guard = engine_guard();
+    let text = "Урок\u{2011}презентацію  провели.";
+    let matches = one(text, "WHITESPACE_RULE");
+    assert_eq!(matches.len(), 1, "{matches:?}");
+    assert_utf16(text, &matches[0], (16, 18));
+}
+
+/// The tokenizer swaps `’` for `'`; a match still ends where the word does
+/// (Java-probed ranges).
+#[test]
+fn ukrainian_matches_end_after_a_typographic_apostrophe() {
+    let _guard = engine_guard();
+    let text = "Це бруднослів’я.";
+    let matches = one(text, "UK_SIMPLE_REPLACE");
+    assert_eq!(matches.len(), 1, "{matches:?}");
+    assert_utf16(text, &matches[0], (3, 15));
+
+    let text = "Він мав п’ять п’ять яблук.";
+    let matches = one(text, "UKRAINIAN_WORD_REPEAT_RULE");
+    assert_eq!(matches.len(), 1, "{matches:?}");
+    assert_utf16(text, &matches[0], (8, 19));
+}
+
+/// `сл[ова]` stays one token (Java-probed ranges).
+#[test]
+fn ukrainian_bracketed_inflection() {
+    let _guard = engine_guard();
+    let text = "Це сл[ова]  тест.";
+    let matches = one(text, "ALT_SPELLING");
+    assert_eq!(matches.len(), 1, "{matches:?}");
+    assert_utf16(text, &matches[0], (3, 10));
+    let matches = one(text, "WHITESPACE_RULE");
+    assert_eq!(matches.len(), 1, "{matches:?}");
+    assert_utf16(text, &matches[0], (10, 12));
+}

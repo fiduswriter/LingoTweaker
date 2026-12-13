@@ -22,7 +22,6 @@ struct Patterns {
     p2: Regex,
     p3: Regex,
     p4: Regex,
-    email: fancy_regex::Regex,
     url_chars: Regex,
     domain_chars: Regex,
 }
@@ -30,15 +29,13 @@ struct Patterns {
 fn patterns() -> &'static Patterns {
     static PATTERNS: OnceLock<Patterns> = OnceLock::new();
     PATTERNS.get_or_init(|| Patterns {
-        p1: Regex::new("(?i)^(fo['’]c['’]sle|rec['’][ds]|OK['’]d|cc['’][ds]|DJ['’][d]|[pd]m['’]d|rsvp['’]d)$")
-            .unwrap(),
+        p1: Regex::new(
+            "(?i)^(fo['’]c['’]sle|rec['’][ds]|OK['’]d|cc['’][ds]|DJ['’][d]|[pd]m['’]d|rsvp['’]d)$",
+        )
+        .unwrap(),
         p2: Regex::new(&format!("(?i)^(['’]?)({})(n['’]t)$", CONTRACTION_VERBS)).unwrap(),
         p3: Regex::new("(?i)^(.+)(['’]m|['’]re|['’]ll|['’]ve|['’]d|['’]s)(['’-]?)$").unwrap(),
         p4: Regex::new("(?i)^(['’]t)(was|were|is)$").unwrap(),
-        email: fancy_regex::Regex::new(
-            "(?<!:)@?\\b[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@((\\[[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\])|(([a-zA-Z\\-0-9]+\\.)+[a-zA-Z]{2,}))\\b",
-        )
-        .unwrap(),
         // Java URL_CHARS relies on the `$-_` range (includes '=', ':', ...);
         // the pattern is copied verbatim, not with an escaped hyphen
         url_chars: Regex::new("[a-zA-ZÄÖÜäöü0-9/%$-_.+!*'(),?#~]+").unwrap(),
@@ -201,68 +198,7 @@ impl<'a> EnglishWordTokenizer<'a> {
     }
 
     fn join_emails_and_urls(&self, tokens: Vec<String>, _text: &str) -> Vec<String> {
-        self.join_urls(self.join_emails(tokens))
-    }
-
-    fn join_emails(&self, tokens: Vec<String>) -> Vec<String> {
-        let text: String = tokens.join("");
-        if !text.contains('@') {
-            return tokens;
-        }
-        if !patterns().email.is_match(&text).unwrap_or(false) {
-            return tokens;
-        }
-        // byte spans of each token in the joined text
-        let mut spans: Vec<(usize, usize)> = Vec::with_capacity(tokens.len());
-        let mut pos = 0usize;
-        for t in &tokens {
-            let len = t.len();
-            spans.push((pos, pos + len));
-            pos += len;
-        }
-        let find_at = |from: usize| -> Option<(usize, usize)> {
-            for m in patterns().email.find_iter(&text).flatten() {
-                if m.start() >= from {
-                    return Some((m.start(), m.end()));
-                }
-            }
-            None
-        };
-
-        let mut out: Vec<String> = Vec::new();
-        let mut token_idx = 0usize;
-        let mut search_from = 0usize;
-        while token_idx < tokens.len() {
-            match find_at(search_from) {
-                Some((start, end)) => {
-                    // copy tokens fully before the email
-                    while token_idx < tokens.len() && spans[token_idx].1 <= start {
-                        out.push(tokens[token_idx].clone());
-                        token_idx += 1;
-                    }
-                    if token_idx >= tokens.len() {
-                        break;
-                    }
-                    if spans[token_idx].0 != start {
-                        // boundary token straddles the match start; keep it
-                        out.push(tokens[token_idx].clone());
-                        token_idx += 1;
-                        search_from = end;
-                        continue;
-                    }
-                    out.push(text[start..end].to_string());
-                    while token_idx < tokens.len() && spans[token_idx].1 <= end {
-                        token_idx += 1;
-                    }
-                    search_from = end;
-                }
-                None => {
-                    out.extend(tokens[token_idx..].iter().cloned());
-                    break;
-                }
-            }
-        }
-        out
+        self.join_urls(crate::wordtokenizer::join_emails(tokens))
     }
 
     fn join_urls(&self, tokens: Vec<String>) -> Vec<String> {
@@ -391,5 +327,15 @@ mod tests {
         let f = tagged_all_true();
         let tok = EnglishWordTokenizer::new(&f);
         assert_eq!(tok.tokenize("ok\u{FE0F}"), vec!["ok\u{FE0F}"]);
+    }
+
+    #[test]
+    fn keeps_the_text_after_an_email() {
+        let f = tagged_all_true();
+        let tok = EnglishWordTokenizer::new(&f);
+        let text = "Write to a@b.com-foo today.";
+        let tokens = tok.tokenize(text);
+        assert_eq!(tokens.concat(), text);
+        assert!(tokens.contains(&"a@b.com".to_string()), "{tokens:?}");
     }
 }

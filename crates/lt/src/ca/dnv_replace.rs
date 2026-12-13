@@ -122,7 +122,7 @@ impl DnvReplaceRule {
                     Some(self.short.to_string()),
                     TextRange::new(
                         sentence_offset + tr.start_pos,
-                        sentence_offset + tr.start_pos + token_string.len(),
+                        sentence_offset + tr.end_pos(),
                     ),
                     replacements
                         .into_iter()

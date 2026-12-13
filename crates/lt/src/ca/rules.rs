@@ -101,7 +101,6 @@ pub fn word_repeat_sentence(
             && !catalan_word_repeat_ignore(&view, i)
         {
             let prev_pos = view[i - 1].start_pos;
-            let pos = view[i].start_pos;
             rule_matches.push(
                 Match::new(
                     WORD_REPEAT_ID,
@@ -110,7 +109,7 @@ pub fn word_repeat_sentence(
                     Some("Repetició de paraules".to_string()),
                     TextRange::new(
                         sentence_offset + prev_pos,
-                        sentence_offset + pos + prev_token.len(),
+                        sentence_offset + view[i].end_pos(),
                     ),
                     vec![lt_core::Suggestion {
                         value: prev_token.clone(),
@@ -566,7 +565,7 @@ pub fn word_repeat_beginning(sentences: &[AnalyzedSentence]) -> Vec<Match> {
                             "{short_msg} Considereu reescriure la frase o usar un sinònim."
                         );
                         let start_pos = analyzed_token.start_pos;
-                        let end_pos = start_pos + token.len();
+                        let end_pos = analyzed_token.end_pos();
                         let suggestions = beginning_suggestions(analyzed_token);
                         let mut m = Match::new(
                             WORD_REPEAT_BEGINNING_ID,

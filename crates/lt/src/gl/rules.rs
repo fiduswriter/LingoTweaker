@@ -144,7 +144,7 @@ impl LegacyReplaceRule {
                     Some(self.short.to_string()),
                     TextRange::new(
                         sentence_offset + tr.start_pos,
-                        sentence_offset + tr.start_pos + original.len(),
+                        sentence_offset + tr.end_pos(),
                     ),
                     replacements
                         .into_iter()

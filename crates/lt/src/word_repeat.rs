@@ -65,7 +65,6 @@ impl WordRepeatRule {
             }
             if is_word(&token) && eq_ignore_case(&prev_token, &token) && !base_ignore(&view, i) {
                 let prev_pos = view[i - 1].start_pos;
-                let pos = view[i].start_pos;
                 rule_matches.push(
                     Match::new(
                         RULE_ID,
@@ -74,7 +73,7 @@ impl WordRepeatRule {
                         Some(self.config.short_message.to_string()),
                         TextRange::new(
                             sentence_offset + prev_pos,
-                            sentence_offset + pos + prev_token.len(),
+                            sentence_offset + view[i].end_pos(),
                         ),
                         vec![Suggestion {
                             value: prev_token.clone(),
@@ -170,7 +169,6 @@ pub fn check_sentence_uk(tokens: &[AnalyzedTokenReadings], sentence_offset: usiz
                 msg.push_str(" або, можливо, перша І має бути латинською.");
             }
             let prev_pos = view[i - 1].start_pos;
-            let pos = view[i].start_pos;
             let mut suggestions = vec![Suggestion {
                 value: prev_token.clone(),
                 short_description: None,
@@ -189,7 +187,7 @@ pub fn check_sentence_uk(tokens: &[AnalyzedTokenReadings], sentence_offset: usiz
                     Some(UK_SHORT.to_string()),
                     TextRange::new(
                         sentence_offset + prev_pos,
-                        sentence_offset + pos + prev_token.len(),
+                        sentence_offset + view[i].end_pos(),
                     ),
                     suggestions,
                     "MISC",
@@ -243,7 +241,6 @@ pub fn check_sentence_fa(tokens: &[AnalyzedTokenReadings], sentence_offset: usiz
         }
         if is_word(&token) && eq_ignore_case(&prev_token, &token) && !fa_ignore(&view, i) {
             let prev_pos = view[i - 1].start_pos;
-            let pos = view[i].start_pos;
             rule_matches.push(
                 Match::new(
                     FA_RULE_ID,
@@ -252,7 +249,7 @@ pub fn check_sentence_fa(tokens: &[AnalyzedTokenReadings], sentence_offset: usiz
                     Some(FA_SHORT.to_string()),
                     TextRange::new(
                         sentence_offset + prev_pos,
-                        sentence_offset + pos + prev_token.len(),
+                        sentence_offset + view[i].end_pos(),
                     ),
                     vec![Suggestion {
                         value: prev_token.clone(),

@@ -299,10 +299,7 @@ impl LegacyReplaceRule {
             Option::<String>::None,
             message,
             Some(self.config.short.to_string()),
-            TextRange::new(
-                sentence_offset + pos,
-                sentence_offset + pos + token_string.len(),
-            ),
+            TextRange::new(sentence_offset + pos, sentence_offset + tr.end_pos()),
             replacements
                 .into_iter()
                 .map(|value| lt_core::Suggestion {

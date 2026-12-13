@@ -88,21 +88,21 @@ pub fn analyze_khmer_sentence(khmer: &KhmerPipeline, text: &str) -> AnalyzedSent
         is_pos_tag_unknown: false,
     });
 
-    let mut byte_pos = 0usize;
+    let mut source = lt_core::SourceCursor::new(text);
     let mut prev_was_whitespace = false;
     let mut last_non_ws_idx: Option<usize> = None;
     for (raw, mut reading) in raw_tokens.iter().zip(tagged) {
         let is_whitespace = lt_core::is_whitespace(raw);
         reading.whitespace_before = prev_was_whitespace;
-        reading.start_pos = byte_pos;
-        reading.raw_byte_len = raw.len();
+        let span = source.advance(raw);
+        reading.start_pos = span.start;
+        reading.raw_byte_len = span.len();
         reading.is_whitespace = is_whitespace;
         reading.is_tagged = reading.readings.iter().any(|r| r.pos_tag.is_some());
         tokens.push(reading);
         if !is_whitespace {
             last_non_ws_idx = Some(tokens.len() - 1);
         }
-        byte_pos += raw.len();
         prev_was_whitespace = is_whitespace;
     }
 
@@ -233,7 +233,6 @@ pub fn check_word_repeat_km(
         if is_word_km(&token) && eq_ignore_case(&prev_token, &token) && !ignore_km(tokens, orig_pos)
         {
             let prev_pos = view[i - 1].1.start_pos;
-            let pos = tr.start_pos;
             let replacements = vec![
                 Suggestion {
                     value: format!("{prev_token} {token}"),
@@ -254,10 +253,7 @@ pub fn check_word_repeat_km(
                     Option::<String>::None,
                     WORD_REPEAT_MESSAGE,
                     Some(WORD_REPEAT_SHORT.to_string()),
-                    TextRange::new(
-                        sentence_offset + prev_pos,
-                        sentence_offset + pos + prev_token.len(),
-                    ),
+                    TextRange::new(sentence_offset + prev_pos, sentence_offset + tr.end_pos()),
                     replacements,
                     "MISC",
                     SIMPLE_REPLACE_CATEGORY_NAME,

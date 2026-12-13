@@ -351,7 +351,10 @@ impl CompoundTagger {
         let left_at = tagger.tagged_to_at(left_word, &left_wd);
 
         // гірко-прегірко / гіркий-прегіркий
-        if right_word.starts_with("пре") && left_lower == right_word[3..].to_lowercase() {
+        if right_word
+            .strip_prefix("пре")
+            .is_some_and(|rest| left_lower == rest.to_lowercase())
+        {
             if uk_helpers::has_pos_tag_start2(&left_wd, "adv") {
                 return Some(
                     left_at

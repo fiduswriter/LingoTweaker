@@ -693,3 +693,22 @@ fn french_ou_accent_on_where_matches_java() {
         "SUJET_AUXILIAIRE is the documented Java mutation false positive (#4)"
     );
 }
+
+/// The tokenizer swaps U+2011 for `-`; later positions still follow the text.
+#[test]
+fn french_positions_after_a_non_breaking_hyphen() {
+    let _guard = engine_guard();
+    let Some(engine) = engine() else {
+        eprintln!("skipping: no vendored data");
+        return;
+    };
+    let text = "Un porte\u{2011}clé  ici.";
+    let options = EngineOptions {
+        enabled_rules: vec!["WHITESPACE_RULE".to_string()],
+        enabled_only: true,
+        ..Default::default()
+    };
+    let result = engine.check_with_options(text, &options).unwrap();
+    let m = rule_match(&result, "WHITESPACE_RULE");
+    assert_eq!(lt::to_utf16_range(text, m.range), (12, 14));
+}

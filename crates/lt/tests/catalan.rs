@@ -2471,3 +2471,21 @@ fn catalan_phrase_repeat_rule_matches_java() {
         assert_eq!(m.suggestions[0].value, *suggestion, "{sentence:?}");
     }
 }
+
+/// The tokenizer swaps U+2011 for `-`; later positions still follow the text.
+#[test]
+fn catalan_positions_after_a_non_breaking_hyphen() {
+    let _guard = engine_guard();
+    let Some(engine) = engine_with_rules("ca-ES", &["WHITESPACE_RULE"]) else {
+        eprintln!("skipping: no vendored data");
+        return;
+    };
+    let text = "Un porta\u{2011}avions  aquí.";
+    let result = engine.check(text).unwrap();
+    let ranges: Vec<(usize, usize)> = result
+        .matches
+        .iter()
+        .map(|m| lt::to_utf16_range(text, m.range))
+        .collect();
+    assert_eq!(ranges, vec![(15, 17)]);
+}
